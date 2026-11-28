@@ -18,6 +18,8 @@ class CalendarService
     private $reserveDao;
     /** @var ScheduleDao スケジュール */
     private $scheduleDao;
+    /** @var UserDao 会員 */
+    private $userDao;
 
     private const CALENDAR_START_TIME = [
         1 => '00:00'
@@ -119,10 +121,6 @@ class CalendarService
         }
         // スケジュール取得
         $scheduleInfo = $this->scheduleDao->fetchSchedule($startScheduleDate, $endDate, $userInfo->plan_id);
-        if ($scheduleInfo->isEmpty()) {
-            // スケジュール設定なし
-            return $result;
-        }
         // スケジュール整形
         foreach($scheduleInfo->all() as $key => $value) {
 
@@ -140,18 +138,19 @@ class CalendarService
         }
 
         // スケジュールにない日付を休業日に設定
-        for ($date = $startDate; $date <= $value->use_date; $date = date('Y-m-d', strtotime($date . '+1 day'))) {
+        $periodEnd = new CarbonImmutable($endDate);
+        for ($date = new CarbonImmutable($startDate); $date->lt($periodEnd); $date = $date->addDay()) {
+            $dateString = $date->format('Y-m-d');
 
-            $filtered = $scheduleInfo->where('use_date', $date);
+            $filtered = $scheduleInfo->where('use_date', $dateString);
             if ($filtered->isEmpty()) {
-                $startDateTime = new CarbonImmutable($date . ' ' . '00:00:00');
-                $endDateTime = new CarbonImmutable($date . ' ' . '23:59:59');
+                $startDateTime = new CarbonImmutable($dateString . ' ' . '00:00:00');
                 $result['closed'][] = ['title'=> '休業日'
                     , 'start'=>$startDateTime->format('c')
                     , 'end'=>null
                     , 'display'=>'background'
                     , 'color'=>'#808080'
-                    , 'date'=> $date
+                    , 'date'=> $dateString
                 ];
             }
         }
