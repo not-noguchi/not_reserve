@@ -27,6 +27,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'email',
         'password',
         'api_token',
+        'plan_id',
     ];
 
     /**

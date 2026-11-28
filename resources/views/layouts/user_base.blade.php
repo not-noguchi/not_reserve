@@ -72,9 +72,8 @@
             <aside>
               <h2>Update</h2>
                 <!-- テキストエリア -->
-                <textarea rows="3" cols="20">
-                  2024/01/23 up
-                </textarea>
+                <textarea rows="3" cols="20" style="text-align: left;">2026/10/22 up セキュリティ対策
+2024/01/23 up 初回リリース</textarea>
 
               <h2>Link</h2>
                 -- ゴルフナンバーティー --<br>

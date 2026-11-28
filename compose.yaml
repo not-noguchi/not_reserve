@@ -1,0 +1,63 @@
+name: not-reserve
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    volumes:
+      - .:/var/www/html
+      - composer-cache:/tmp/composer-cache
+    environment:
+      COMPOSER_HOME: /tmp/composer-cache
+    ports:
+      - "${APP_PORT:-8080}:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  node:
+    image: node:16.20.2-bullseye-slim
+    working_dir: /app
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    volumes:
+      - .:/app
+      - npm-cache:/tmp/npm-cache
+    environment:
+      npm_config_cache: /tmp/npm-cache
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "${VITE_PORT:-5173}:5173"
+    restart: unless-stopped
+
+  mysql:
+    image: mariadb:10.5.29
+    environment:
+      MARIADB_DATABASE: "${DB_DATABASE:-laravel}"
+      MARIADB_USER: "${DB_USERNAME:-laravel}"
+      MARIADB_PASSWORD: "${DB_PASSWORD:-laravel}"
+      MARIADB_ROOT_PASSWORD: "${DB_ROOT_PASSWORD:-root}"
+    ports:
+      - "${DB_FORWARD_PORT:-33060}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 -p\"$${MARIADB_ROOT_PASSWORD}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_HTTP_PORT:-8025}:8025"
+    restart: unless-stopped
+
+volumes:
+  composer-cache:
+  npm-cache:
+  mysql-data:
