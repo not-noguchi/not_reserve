@@ -15,6 +15,10 @@ class BasicAuthAdminMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
+        if (app()->environment('local')) {
+            return $next($request);
+        }
+
         $username = $request->getUser();
         $password = $request->getPassword();
 

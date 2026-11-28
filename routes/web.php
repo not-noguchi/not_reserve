@@ -38,6 +38,10 @@ Route::group(['namespace' => 'App\Http\Controllers\User', 'middleware' => ['auth
 
 require __DIR__.'/auth.php';
 
+if (app()->environment('local')) {
+    Route::redirect('/admin', '/admin/calendar');
+}
+
 // 管理画面
 Route::group(['namespace' => 'App\Http\Controllers\Admin', 'middleware' => ['basicAuthAdmin']], function() {
     // 予約カレンダー
