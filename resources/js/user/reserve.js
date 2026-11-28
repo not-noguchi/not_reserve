@@ -63,20 +63,26 @@ let calendar = new Calendar(calendarEl, {
             .then((response) => {
                 let returnData = response.data;
                 if (returnData.schedule_info) {
-                    let closed = returnData.schedule_info.closed;
-                    for(let key in closed) {
-                        // 休業日をグレーアウト
-                        var findParam = 'td[data-date=\'' + closed[key]['date'] + '\']';
-                        document.querySelector(findParam).firstElementChild.style.background = '#808080';
-                    }
-                    //successCallback(returnData.schedule_info.closed);
-                    reserveInfo = returnData.reserve_info;
-                    businessInfo = returnData.schedule_info.business
+                    const closed = returnData.schedule_info.closed ?? [];
+                    const closedEvents = closed.map((event) => ({
+                        ...event,
+                        start: event.date,
+                        end: null,
+                        allDay: true,
+                    }));
+
+                    // FullCalendarに描画を任せ、月移動時に前月の背景が残らないようにする
+                    successCallback(closedEvents);
+                    reserveInfo = returnData.reserve_info ?? {};
+                    businessInfo = returnData.schedule_info.business ?? {};
+                } else {
+                    successCallback([]);
                 }
             })
-            .catch(() => {
+            .catch((error) => {
                 // バリデーションエラーなど
                 alert("スケジュール取得に失敗しました");
+                failureCallback(error);
             });
     },
     dateClick: function (date, allDay, jsEvent, view) {
