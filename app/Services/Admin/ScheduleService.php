@@ -121,10 +121,6 @@ class ScheduleService
 
         // スケジュール取得
         $scheduleInfo = $this->scheduleDao->fetchSchedule($startDate, $endDate);
-        if ($scheduleInfo->isEmpty()) {
-            // スケジュール設定なし
-            return $result;
-        }
 
         // スケジュール整形
         foreach($scheduleInfo->all() as $key => $value) {
@@ -157,13 +153,15 @@ class ScheduleService
             ];
         }
 
-        // スケジュールにない日付を休業日に設定
-        for ($date = $startDate; $date <= $value->use_date; $date = date('Y-m-d', strtotime($date . '+1 day'))) {
+        // 表示期間内でスケジュールにない日付を休業日に設定
+        $periodEnd = new CarbonImmutable($endDate);
+        for ($date = new CarbonImmutable($startDate); $date->lt($periodEnd); $date = $date->addDay()) {
+            $dateString = $date->format('Y-m-d');
 
-            $filtered = $scheduleInfo->where('use_date', $date);
+            $filtered = $scheduleInfo->where('use_date', $dateString);
             if ($filtered->isEmpty()) {
-                $startDateTime = new CarbonImmutable($date . ' ' . '00:00:00');
-                $endDateTime = new CarbonImmutable($date . ' ' . '23:59:59');
+                $startDateTime = new CarbonImmutable($dateString . ' ' . '00:00:00');
+                $endDateTime = new CarbonImmutable($dateString . ' ' . '23:59:59');
                 $result[] = ['title'=> '休業日'
                     , 'start'=>$startDateTime->format('c')
                     , 'end'=>$endDateTime->format('c')
